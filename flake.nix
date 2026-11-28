@@ -17,6 +17,9 @@
       perSystem =
         { pkgs, ... }:
         {
+          # Run `nix fmt -- .` from the repo root (plain `nix fmt` passes no paths)
+          formatter = pkgs.nixpkgs-fmt;
+
           packages = {
             dwmbar = pkgs.buildGoModule {
               pname = "dwmbar";
@@ -51,7 +54,8 @@
     flake-parts.url = "github:hercules-ci/flake-parts";
     nix-gitlab-ci.url = "gitlab:TECHNOFAB/nix-gitlab-ci/3.1.2?dir=lib";
 
-    unix = { # Not a flake
+    unix = {
+      # Not a flake
       type = "gitlab";
       owner = "artnoi";
       repo = "unix";
