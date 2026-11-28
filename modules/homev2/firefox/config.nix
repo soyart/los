@@ -40,10 +40,17 @@ in
 
             programs.firefox = {
               enable = true;
+              # Keep the pre-26.05 home-manager default explicitly. The XDG path
+              # (${config.xdg.configHome}/mozilla/firefox) needs a manual move of
+              # ~/.mozilla/firefox on every machine.
+              configPath = lib.mkDefault ".mozilla/firefox";
+              # pkgs.firefox already has PipeWire. Turning it off only drops
+              # libpipewire from the wrapper's library path; the cached
+              # firefox-unwrapped is reused either way.
               package =
                 if usePipewire
-                then pkgs.wrapFirefox (pkgs.firefox-unwrapped.override { pipewireSupport = true; }) { }
-                else pkgs.firefox;
+                then pkgs.firefox
+                else pkgs.wrapFirefox (pkgs.firefox-unwrapped.override { withPipewire = false; }) { };
 
               policies = {
                 AppAutoUpdate = false;

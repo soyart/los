@@ -70,7 +70,6 @@ in
     initrd.luks.devices = {
       crypted = {
         device = "/dev/disk/by-uuid/31e319df-c4fe-48f5-82f5-49c7a5503119";
-        preLVM = true;
         allowDiscards = true;
       };
     };
@@ -122,11 +121,17 @@ in
     # Other packages go here
   ];
 
+  # journald drop-in instead of services.journald.{extraConfig,settings}:
+  # extraConfig was removed from nixpkgs and settings doesn't exist in older
+  # locks, while systemd reads journald.conf.d on any version.
+  environment.etc."systemd/journald.conf.d/50-los.conf".text = ''
+    [Journal]
+    SystemMaxUse=100M
+  '';
+
   programs.nano.enable = false;
 
   services = {
-    journald.extraConfig = "SystemMaxUse=100M";
-
     fwupd.enable = true;
     locate.enable = true;
     # automatic-timezoned requires avahi as well
