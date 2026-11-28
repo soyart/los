@@ -48,44 +48,54 @@ in
 
   config = {
     assertions =
-      (lib.mapAttrsToList (username: userCfg: {
-        assertion = userCfg.doas.enable != userCfg.sudo.enable;
-        message = "los.homev2.${username}: exactly one of doas.enable or sudo.enable must be true";
-      }) allUsers)
+      (lib.mapAttrsToList
+        (username: userCfg: {
+          assertion = userCfg.doas.enable != userCfg.sudo.enable;
+          message = "los.homev2.${username}: exactly one of doas.enable or sudo.enable must be true";
+        })
+        allUsers)
       ++
-      (map (rule: {
-        assertion = false;
-        message = "los.auth.noPasswordRules: username '${rule.username}' does not exist in los.homev2";
-      }) invalidRules);
+      (map
+        (rule: {
+          assertion = false;
+          message = "los.auth.noPasswordRules: username '${rule.username}' does not exist in los.homev2";
+        })
+        invalidRules);
 
     security.doas = lib.mkIf anyUsesDoas {
       enable = true;
       extraRules =
-        (lib.mapAttrsToList (username: userCfg: {
-          users = [ username ];
-          keepEnv = userCfg.doas.keepEnv;
-          persist = userCfg.doas.persist;
-        }) doasUsers)
+        (lib.mapAttrsToList
+          (username: userCfg: {
+            users = [ username ];
+            keepEnv = userCfg.doas.keepEnv;
+            persist = userCfg.doas.persist;
+          })
+          doasUsers)
         ++
-        (map (rule: {
-          users = [ rule.username ];
-          cmd = rule.cmd;
-          noPass = true;
-          persist = false;
-          keepEnv = allUsers.${rule.username}.doas.keepEnv;
-        }) doasNoPassRules);
+        (map
+          (rule: {
+            users = [ rule.username ];
+            cmd = rule.cmd;
+            noPass = true;
+            persist = false;
+            keepEnv = allUsers.${rule.username}.doas.keepEnv;
+          })
+          doasNoPassRules);
     };
 
     security.sudo = {
       enable = anyUsesSudo;
       extraRules = lib.mkIf anyUsesSudo (
-        map (rule: {
-          users = [ rule.username ];
-          commands = [{
-            command = rule.cmd;
-            options = [ "NOPASSWD" ];
-          }];
-        }) sudoNoPassRules
+        map
+          (rule: {
+            users = [ rule.username ];
+            commands = [{
+              command = rule.cmd;
+              options = [ "NOPASSWD" ];
+            }];
+          })
+          sudoNoPassRules
       );
     };
 
