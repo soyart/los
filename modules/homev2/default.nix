@@ -14,6 +14,7 @@
 #       languages.go.enable = true;
 #       sway.enable = true;
 #       firefox.enable = true;
+#       packages = with pkgs; [ ripgrep jq ];
 #     };
 #     bob = {
 #       languages.rust.enable = true;
