@@ -11,7 +11,7 @@ The L in los was picked randomly, and could stand for last, light, or even loser
 Modules are organized under [`./modules`](./modules/):
 
 - [`modules/system/`](./modules/system/) — System-wide NixOS modules
-- [`modules/homev2/`](./modules/homev2/) — Per-user modules (merged), V2
+- [`modules/homev4/`](./modules/homev4/) — Per-user modules, V4
 
 There's only 1 rule for modules: **a system module must never touch home modules**.
 
@@ -25,13 +25,15 @@ There's only 1 rule for modules: **a system module must never touch home modules
   The modules here provide los system options like networking, mountpoints,
   users, and doas.
 
-- [User modules in `modules/homev2/`](./modules/homev2/)
+- [User modules in `modules/homev4/`](./modules/homev4/)
 
-  The modules here provide `los.homev2` user options like program configurations,
+  The modules here provide `los.homev4` user options like program configurations,
   user-specific packages, etc.
 
-  We can define homev2 as a attrset with attr (key) being the target username.
-  See [the los.homev2 entrypoint](./modules/homev2/default.nix) for usage.
+  We can define homev4 as a attrset with attr (key) being the target username.
+  Each homev4 module is a normal NixOS module that can be imported on its own
+  (e.g. `modules/homev4/git`), or all at once via [the aggregate](./modules/homev4/default.nix).
+  See [the homev4 guide](./modules/homev4/README.md) for how to write one.
 
 - [Standalone Home Manager entry](./home/default.nix)
 
@@ -64,12 +66,12 @@ values for los networking module [./modules/system/net](./modules/system/net/).
 Presets are set of defaults plus a few tweaks if needed. They're supposed to
 provide one big opinionated templates for importers.
 
-For example, [./presets/homev2/sway-dev.nix](./presets/homev2/sway-dev.nix)
+For example, [./presets/homev4/sway-dev.nix](./presets/homev4/sway-dev.nix)
 defines the user configuration that contains sway defaults + development workflow defaults.
 
-For another example, [./presets/homev2/minimal.nix](./presets/homev2/minimal.nix)
+For another example, [./presets/homev4/minimal.nix](./presets/homev4/minimal.nix)
 defines "minimal" setup that only contains a few required terminal programs,
-while [./presets/homev2/devel.nix](./presets/homev2/devel.nix) defines the base developer's setup.
+while [./presets/homev4/devel.nix](./presets/homev4/devel.nix) defines the base developer's setup.
 If we combine the two presets, we get a system that have both stuff from sway-dev and minimal setup,
 but without Sway or GUI configuration.
 
@@ -88,6 +90,40 @@ but without Sway or GUI configuration.
   and kernel settings should be defined in `hosts/<host>/default.nix`.
 
   Like with defaults, they provide no options.
+
+### Per-user config with `homev4`
+
+`homev4` provides a building block library for composing user-scoped NixOS custom options.
+Use `mkUserModule` to compose per-user options. The module passed to `mkUserModule` is
+evaluated once for each user under `los.homev4.<username>`: it declares that user's options
+and sets that user's config, including Home Manager config (`homeManagerUser`, passed to
+`home-manager.users.<username>`) and NixOS user config (`nixosUser`, passed to
+`users.users.<username>`). System-wide config stays in the module's own `config`.
+
+Hosts import the modules they need (or [the aggregate](./modules/homev4/default.nix))
+and define users by name. Anything no homev4 module covers can go straight
+into the same two passthrough options:
+
+```nix
+imports = [ ../../modules/homev4 ];
+
+los.homev4.alice = {
+  # homev4 modules are at top-level
+  auth.doas.enable = true;
+  git.enable = true;
+  sway.enable = true;
+  packages = with pkgs; [ mpv ];
+
+  # Passed to home-manager.users.alice
+  homeManagerUser.programs.htop.enable = true;
+
+  # Passed to users.users.alice
+  nixosUser.extraGroups = [ "dialout" ];
+};
+```
+
+See [the homev4 guide](./modules/homev4/README.md) for how it works, the list of modules,
+and how to write one, with examples.
 
 ### Misc.
 

@@ -19,13 +19,13 @@ in
     ../../defaults/system/nix
     ../../defaults/system/net/laptop.nix
 
-    # homev2 module system (attrsOf-based per-user config)
-    ../../modules/homev2
+    # homev4 per-user modules
+    ../../modules/homev4
   ];
 
-  # Per-user configuration using homev2
-  los.homev2 = {
-    "${username}" = import ../../presets/homev2/sway-dev.nix
+  # Per-user configuration using homev4
+  los.homev4 = {
+    "${username}" = import ../../presets/homev4/sway-dev.nix
       {
         inherit lib pkgs inputs;
         withRust = true;
