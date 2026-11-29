@@ -32,6 +32,7 @@ in
         withGo = true;
       } // {
       zsh.enable = true;
+      packages = with pkgs; [ mpv ];
     };
   };
 
