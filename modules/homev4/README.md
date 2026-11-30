@@ -9,25 +9,37 @@ user config, all in one place.
 ## Using it in a host
 
 ```nix
-{ pkgs, ... }:
+{ pkgs, lib, ... }:
 
 {
   # All modules via the aggregate, or only the ones you need,
   # e.g. ../../modules/homev4/git
   imports = [ ../../modules/homev4 ];
 
-  los.homev4.alice = {
-    # homev4 modules are at top-level
-    auth.doas.enable = true;
-    git.enable = true;
-    sway.enable = true;
-    packages = with pkgs; [ mpv ];
+  los.homev4 = {
+    alice = {
+      # homev4 modules are at top-level
+      auth.doas.enable = true;
+      git.enable = true;
+      sway.enable = true;
+      packages = with pkgs; [ mpv ];
 
-    # Passed to home-manager.users.alice
-    homeManagerUser.programs.htop.enable = true;
+      # Passed to home-manager.users.alice. Written as a function, it gets
+      # alice's Home Manager config, e.g. home.username and home.homeDirectory
+      homeManagerUser = { config, ... }: {
+        programs.htop.enable = true;
+        home.sessionVariables.NOTES_DIR = "${config.home.homeDirectory}/notes";
+      };
 
-    # Passed to users.users.alice
-    nixosUser.extraGroups = [ "dialout" ];
+      # Passed to users.users.alice
+      nixosUser.extraGroups = [ "dialout" ];
+    };
+
+    # A preset (bash, git, helix, lf), plus sudo: with auth imported,
+    # every user needs exactly one of auth.doas or auth.sudo
+    bob = lib.recursiveUpdate
+      (import ../../presets/homev4/minimal.nix { inherit lib; })
+      { auth.sudo.enable = true; };
   };
 }
 ```
@@ -36,21 +48,15 @@ user config, all in one place.
   as both `homev4/git` and `homev4/git/default.nix`) is fine: every module
   sets a `key`, so the module system evaluates it once
   (see [Why every module sets `key`](#why-every-module-sets-key)).
+
 - Every homev4 user must also be in `los.users`
   ([modules/system/users.nix](../system/users.nix)). homev4 always defines
   `users.users.<username>` and `home-manager.users.<username>` for its users,
   and those need the account and the `home.stateVersion` that `los.users` sets.
+
 - [Defaults](../../defaults/homev4/) and [presets](../../presets/homev4/) are
-  plain attrsets of these options:
-
-  ```nix
-  los.homev4.alice = import ../../presets/homev4/sway-dev.nix {
-    inherit lib pkgs inputs;
-    withGo = true;
-  };
-  ```
-
-  To override a nested option of a preset, use `lib.recursiveUpdate preset { … }`.
+  plain attrsets of these options, like bob's config above. To add to or
+  override a nested option of a preset, use `lib.recursiveUpdate preset { … }`.
   `preset // { git.withLfs = true; }` replaces the whole `git` attrset.
 
 ## How it works
@@ -80,6 +86,28 @@ los.homev4.alice
 ├── homeManagerUser  ─────────▶ home-manager.users.alice
 └── nixosUser        ─────────▶ users.users.alice
 ```
+
+### Getting the username
+
+The username is available in every part of a module, under different names:
+
+| Where | Write | Comes from |
+|---|---|---|
+| Per-user module | `name` in `mkUserModule ({ name, ... }: …)` | homev4: the key in `los.homev4.<username>` |
+| `homeManagerUser` written as a function | `config.home.username` in `homeManagerUser = { config, ... }: …` | Home Manager: its NixOS module sets `home.username` (and `home.homeDirectory`) from `users.users.<username>` |
+| `nixosUser` written as a function | `name` in `nixosUser = { name, ... }: …` | NixOS: the key in `users.users.<username>` |
+| The module's own `config` (system-wide) | the attribute names of `config.los.homev4`, e.g. `lib.mapAttrsToList (username: userCfg: …)` | homev4: the keys of `los.homev4` |
+
+They're always the same string, because root.nix passes `los.homev4.<username>`
+on to `home-manager.users.<username>` and `users.users.<username>` under the same key.
+
+homev4 itself only provides `name`. `home.username` and `home.homeDirectory` are
+Home Manager's options, not homev4's. Use `name` when you only need the username;
+write `homeManagerUser` or `nixosUser` as a function only when you need a value
+that Home Manager or NixOS works out, such as `home.homeDirectory`. Inside such a
+function, `config` is the user's Home Manager (or NixOS user) config, which hides
+the per-user `config`, so bind per-user values before it
+(see [Example: backup](#example-backup)).
 
 ### Why every module sets `key`
 
@@ -136,7 +164,10 @@ Rules:
 5. Never set `los.homev4` from the module's own `config`. The set of users
    would then depend on itself (infinite recursion). Per-user values belong
    in the per-user module.
-6. Add the module to [the aggregate](./default.nix).
+6. Put the module in its own subdirectory of `modules/homev4`.
+   [The aggregate](./default.nix) imports every subdirectory, so the new
+   module is picked up without editing it. Keep other files (helpers, data)
+   inside a module's directory, not as directories of their own.
 
 ### Example: podman
 
@@ -186,10 +217,15 @@ in
 }
 ```
 
-With `los.homev4.alice.podman.enable = true;`, alice gets
-`users.users.alice.autoSubUidGidRange = true`, `podman-compose` and a
-`docker` alias in Home Manager, and the system enables Podman once,
-however many users enable it.
+```nix
+los.homev4 = {
+  alice.podman.enable = true;
+};
+```
+
+alice gets `users.users.alice.autoSubUidGidRange = true`, plus `podman-compose`
+and a `docker` alias in Home Manager. The system enables Podman once, however
+many users enable it.
 
 ### Example: rebuild
 
@@ -235,13 +271,86 @@ in
 }
 ```
 
-With `los.homev4.alice.rebuild = { enable = true; flake = "…"; };` and
-`auth.doas.enable = true`, alice can run `nixos-rebuild` through doas without
-a password, and her `rebuild` alias is
-`doas /run/current-system/sw/bin/nixos-rebuild switch --flake …`.
-With `auth.sudo.enable` instead, the rule and the alias use sudo.
+```nix
+los.homev4 = {
+  alice.rebuild = { enable = true; flake = "…"; }; # alice uses auth.doas
+  bob.rebuild = { enable = true; flake = "…"; }; # bob uses auth.sudo
+};
+```
 
-Neither example ships in this directory. Both were evaluated with los-t14.
+Both can run `nixos-rebuild` without a password: alice through a doas rule,
+bob through a sudo rule. Their `rebuild` aliases follow suit:
+`doas /run/current-system/sw/bin/nixos-rebuild switch --flake …` for alice,
+`sudo …` for bob.
+
+### Example: backup
+
+Uses the username in every part of a module: `name` for a per-user default,
+Home Manager's `home.homeDirectory` inside `homeManagerUser`, and the keys of
+`los.homev4` in the system-wide part.
+
+```nix
+# modules/homev4/backup/default.nix
+{ lib, config, pkgs, ... }:
+
+let
+  homev4 = import ../lib.nix { inherit lib; };
+in
+{
+  key = "los/homev4/backup";
+  imports = [ ../root.nix ];
+
+  # Per-user: los.homev4.<username>.backup
+  options.los.homev4 = homev4.mkUserModule ({ name, config, ... }: {
+    options.backup = {
+      enable = lib.mkEnableOption "restic backups of this user's home";
+      repository = lib.mkOption {
+        type = lib.types.str;
+        # name is the username, from homev4
+        default = "/backup/${name}";
+        defaultText = lib.literalExpression ''"/backup/<username>"'';
+        description = "restic repository for this user";
+      };
+    };
+
+    config = lib.mkIf config.backup.enable (
+      let
+        # Bind per-user values here: inside homeManagerUser below,
+        # config is the user's Home Manager config
+        repository = config.backup.repository;
+      in
+      {
+        homeManagerUser = { config, ... }: {
+          home.packages = [ pkgs.restic ];
+          # home.homeDirectory comes from Home Manager, not homev4
+          home.shellAliases.backup =
+            "restic -r ${repository} backup ${config.home.homeDirectory}";
+        };
+      }
+    );
+  });
+
+  # System-wide: one repository directory per user, owned by that user
+  config.systemd.tmpfiles.rules = lib.mapAttrsToList
+    (username: userCfg: "d ${userCfg.backup.repository} 0700 ${username} ${username} -")
+    (homev4.getEnabledUsers config "backup");
+}
+```
+
+```nix
+los.homev4 = {
+  alice.backup.enable = true;
+  bob.backup = { enable = true; repository = "/srv/restic/bob"; };
+};
+```
+
+alice's repository defaults to `/backup/alice`, so her `backup` alias is
+`restic -r /backup/alice backup /home/alice`. bob sets his own repository,
+and his alias is `restic -r /srv/restic/bob backup /home/bob`. The system
+creates each repository directory, owned by its user and the user's personal
+group (which [`los.users`](../system/users.nix) creates for every user).
+
+None of these examples ship in this directory. All were evaluated with los-t14.
 
 ## Things to know
 

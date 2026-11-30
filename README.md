@@ -25,10 +25,10 @@ There's only 1 rule for modules: **a system module must never touch home modules
   The modules here provide los system options like networking, mountpoints,
   users, and doas.
 
-- [User modules in `modules/homev4/`](./modules/homev4/)
+- [Per-user home modules in `modules/homev4/`](./modules/homev4/)
 
-  The modules here provide `los.homev4` user options like program configurations,
-  user-specific packages, etc.
+  The modules here provide `los.homev4` user-specific configurations,
+  like program configurations, installed packages, auth, etc.
 
   We can define homev4 as a attrset with attr (key) being the target username.
   Each homev4 module is a normal NixOS module that can be imported on its own
@@ -93,37 +93,45 @@ but without Sway or GUI configuration.
 
 ### Per-user config with `homev4`
 
-`homev4` provides a building block library for composing user-scoped NixOS custom options.
-Use `mkUserModule` to compose per-user options. The module passed to `mkUserModule` is
-evaluated once for each user under `los.homev4.<username>`: it declares that user's options
-and sets that user's config, including Home Manager config (`homeManagerUser`, passed to
-`home-manager.users.<username>`) and NixOS user config (`nixosUser`, passed to
-`users.users.<username>`). System-wide config stays in the module's own `config`.
+`homev4` provides a building block library for composing user-scoped NixOS modules.
+It's designed for both HomeManager and system user (`users.users`) at the core.
+
+The directories in homev4 are standalone NixOS modules that could do user-specific
+configuration mixed with system-wide NixOS configurations. It assumes we're using
+HomeManager as NixOS modules, not standalone HomeManager setup.
 
 Hosts import the modules they need (or [the aggregate](./modules/homev4/default.nix))
 and define users by name. Anything no homev4 module covers can go straight
 into the same two passthrough options:
 
 ```nix
+# Importing aggregate homev4 options
 imports = [ ../../modules/homev4 ];
 
-los.homev4.alice = {
-  # homev4 modules are at top-level
-  auth.doas.enable = true;
-  git.enable = true;
-  sway.enable = true;
-  packages = with pkgs; [ mpv ];
+# Each user has their own dedicated unified homev4 config
+los.homev4 = {
+  alice = {
+    # homev4 modules are at top-level
+    auth.doas.enable = true;
+    git.enable = true;
+    sway.enable = true;
+    packages = with pkgs; [ mpv ];
 
-  # Passed to home-manager.users.alice
-  homeManagerUser.programs.htop.enable = true;
+    # Passed to home-manager.users.alice
+    homeManagerUser.programs.htop.enable = true;
 
-  # Passed to users.users.alice
-  nixosUser.extraGroups = [ "dialout" ];
+    # Passed to users.users.alice
+    nixosUser.extraGroups = [ "dialout" ];
+  };
+
+  # A preset (bash, git, helix, lf), plus sudo
+  bob = lib.recursiveUpdate
+    (import ../../presets/homev4/minimal.nix { inherit lib; })
+    { auth.sudo.enable = true; };
 };
 ```
 
-See [the homev4 guide](./modules/homev4/README.md) for how it works, the list of modules,
-and how to write one, with examples.
+See [the homev4 guide](./modules/homev4/README.md) for how it works, and how to write one, with examples.
 
 ### Misc.
 
