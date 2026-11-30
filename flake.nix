@@ -27,10 +27,10 @@
               src = pkgs.fetchFromGitHub {
                 owner = "soyart";
                 repo = "dwmbar";
-                rev = "4961f9f171663b58cfe71f73a7e9c11300cb7608";
-                sha256 = "sha256-BM3+OSJDD7uuNFz1uqZHVYGkQ3aHuwHozpRuB2/7o1Q=";
+                rev = "9621a74f97d0da614d85f87b280aed101b8a6ee0";
+                sha256 = "sha256-4pyPqJ+Uy9yL2iXgLxTmXhws80ptHprQDWRA9hiGUis=";
               };
-              vendorHash = "sha256-WUTGAYigUjuZLHO1YpVhFSWpvULDZfGMfOXZQqVYAfs=";
+              vendorHash = "sha256-m0aKlZ077lCzVtMbe+/SuBqaxMU4bWN6oU72DenYnRU=";
             };
             dmenutrackpad = pkgs.buildGoModule {
               pname = "dmenutrackpad";
