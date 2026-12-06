@@ -29,7 +29,7 @@
       settings = { layout = "Monday, Jan 02 > 15:04"; };
     };
     volume = {
-      interval = "200ms";
+      interval = "1s";
       settings = { backend = "pulseaudio-socket"; };
     };
     fans = {
