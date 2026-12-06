@@ -30,7 +30,7 @@
     };
     volume = {
       interval = "200ms";
-      settings = { backend = "pipewire"; };
+      settings = { backend = "pulseaudio-socket"; };
     };
     fans = {
       interval = "1s";
