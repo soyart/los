@@ -24,6 +24,7 @@
   };
 
   dwmbarConfig = {
+    auto_reload = "20s";
     clock = {
       interval = "1s";
       settings = { layout = "Monday, Jan 02 > 15:04"; };
