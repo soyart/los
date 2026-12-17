@@ -27,7 +27,7 @@
               src = pkgs.fetchFromGitHub {
                 owner = "soyart";
                 repo = "dwmbar";
-                rev = "8f012ddc9dcbf765822c6d25306c59f656f36f0c";
+                rev = "3c4970fcb4180c88de9ec7d4a4078912ed7a35d2";
                 sha256 = "sha256-mcce3te9PHXY5C+eg7pr0dGHpRif7edPHBF+ySuau+A=";
               };
               vendorHash = "sha256-m0aKlZ077lCzVtMbe+/SuBqaxMU4bWN6oU72DenYnRU=";
