@@ -6,7 +6,7 @@
     workspaceButtons = true;
     workspaceNumbers = true;
     fonts = { names = [ "Hack" ]; size = 14.0; };
-    statusCommand = "${dwmbar}/bin/dwmbar";
+    statusCommand = "${dwmbar}/bin/dwmbar2";
     colors = {
       background = colors.black;
       statusline = colors.blue;
