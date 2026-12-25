@@ -27,7 +27,7 @@
     auto_reload = "20s";
     clock = {
       interval = "1s";
-      settings = { layout = "Monday, Jan 02 > 15:04"; };
+      settings = { layout = "Monday, Jan 02 15:04"; };
     };
     volume = {
       interval = "1s";
