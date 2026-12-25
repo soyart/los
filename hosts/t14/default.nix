@@ -13,6 +13,7 @@ in
 
     ../../modules/system/syspkgs.nix
     ../../modules/system/users.nix
+    ../../modules/system/auto-timezone.nix
     ../../modules/system/ramdisk.nix
     ../../modules/system/zfs.nix
 
@@ -77,6 +78,8 @@ in
   };
 
   los = {
+    auto-timezone.enable = true;
+
     users = [
       {
         username = username;
@@ -129,11 +132,5 @@ in
 
     fwupd.enable = true;
     locate.enable = true;
-    # automatic-timezoned requires avahi as well
-    # See issues:
-    # automatic-timezoned and geoclue2 https://github.com/NixOS/nixpkgs/issues/329522
-    # geoclue2 failures due to Mozilla Location Service going defunct https://github.com/NixOS/nixpkgs/issues/321121
-    automatic-timezoned.enable = true;
-    avahi.enable = true;
   };
 }
