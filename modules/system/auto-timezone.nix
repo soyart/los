@@ -17,6 +17,7 @@ in
     };
 
     # With iwd, we need to fallback to [ip] source with method reallyfreegeoip
+    # This is because geoclue2 only looks for wpa_supplicant dbus
     environment.etc."geoclue/geoclue.conf".text = lib.mkIf withIwd ''
       # START los.auto-timezone #
 
