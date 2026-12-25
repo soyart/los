@@ -22,15 +22,15 @@
 
           packages = {
             dwmbar = pkgs.buildGoModule {
-              pname = "dwmbar2";
+              pname = "dwmbar";
               version = "0.1.0";
               src = pkgs.fetchFromGitHub {
                 owner = "soyart";
                 repo = "dwmbar";
-                rev = "dbc1d719d91d80805415e7c7e8cd2c9321490cf5";
-                sha256 = "sha256-mcce3te9PHXY5C+eg7pr0dGHpRif7edPHBF+ySuau+A=";
+                rev = "583b33e8c83b81ebbb763155fa741f570d6b3f98";
+                sha256 = "sha256-6BspGVHSbRct44szW5wOPGPaEGlW7Ao39vIT/6gCQ8E=";
               };
-              vendorHash = "sha256-m0aKlZ077lCzVtMbe+/SuBqaxMU4bWN6oU72DenYnRU=";
+              vendorHash = "sha256-kUZjU5CFkrAPc33BjJaxTjQcpriNeLSTMxnGqOV94Pc=";
             };
             dmenutrackpad = pkgs.buildGoModule {
               pname = "dmenutrackpad";
